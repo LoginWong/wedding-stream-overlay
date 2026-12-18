@@ -12,6 +12,21 @@ A zero-dependency, 100% offline-ready livestream overlay, photo slideshow, and r
 
 ---
 
+## Preview Screenshots
+
+### Photo Slideshow (Auto Portrait Pairing at Full 1080p Height)
+![Photo Slideshow Portrait Pair](docs/screenshots/slideshow-portrait-pair.jpg)
+
+### Unified Cam Overlays (`overlay.html` — transparent background over your OBS camera feed)
+| Drink Cam | Kiss Cam |
+|---|---|
+| ![Drink Cam Overlay](docs/screenshots/overlay-drink-cam.png) | ![Kiss Cam Overlay](docs/screenshots/overlay-kiss-cam.png) |
+
+### Operator Console (`console.html` — Desktop & Mobile Touch UI)
+<img src="docs/screenshots/console-ui.png" alt="Operator Console UI" width="380">
+
+---
+
 ## Project Structure
 
 ```text

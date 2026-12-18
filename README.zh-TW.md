@@ -12,6 +12,21 @@
 
 ---
 
+## 畫面展示範例
+
+### 相片輪播（雙直照自動滿高並排）
+![Photo Slideshow Portrait Pair](docs/screenshots/slideshow-portrait-pair.jpg)
+
+### 三合一互動圖層（`overlay.html` — 透明背景，實際播映時會疊加在攝影機畫面上）
+| Drink Cam（飲勝） | Kiss Cam（親吻） |
+|---|---|
+| ![Drink Cam Overlay](docs/screenshots/overlay-drink-cam.png) | ![Kiss Cam Overlay](docs/screenshots/overlay-kiss-cam.png) |
+
+### 操作控制台（`console.html` — 支援電腦與手機觸控操作）
+<img src="docs/screenshots/console-ui.png" alt="Operator Console UI" width="380">
+
+---
+
 ## 專案目錄結構
 
 ```text
