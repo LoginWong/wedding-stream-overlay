@@ -23,7 +23,11 @@ wedding-stream-overlay/
 ├── standby.html                      # Standalone file:// standby screen
 ├── obs/
 │   ├── Wedding_Stream_Scene.json     # Sanitized OBS Scene Collection template
-│   └── Wedding_Stream_Profile.ini    # Sanitized 1920x1080 OBS Profile template
+│   ├── Wedding_Stream_Profile.ini    # Sanitized 1920x1080 OBS Profile template
+│   └── mediamtx.example.yml          # Optional MediaMTX SRT relay config for mobile cameras
+├── docs/
+│   ├── srt-relay-guide.md            # Optional iPhone SRT -> Cloud Relay -> OBS guide (EN)
+│   └── srt-relay-guide.zh-TW.md      # Optional iPhone SRT -> Cloud Relay -> OBS guide (繁體中文)
 └── drinkcam_server/
     ├── server.py                     # Python 3.8+ stdlib HTTP + SSE control server
     ├── config.json                   # Editable dynamic text & slideshow defaults
@@ -115,6 +119,10 @@ Sanitized templates are provided in `obs/`:
   - Import via **Scene Collection → Import** in OBS.
   - Update `Cam 1 Feed` / `Cam 2 Feed` SRT URLs (`YOUR_SRT_SERVER_IP`) to match your camera ingest server (or replace with local capture cards).
   - Update `Standby Browser` local file path (`/path/to/wedding-stream-overlay/standby.html`) to your local repo path.
+
+### Optional: Wireless Multi-Camera iPhone SRT → Cloud Relay → OBS
+
+If you want to stream from roaming iPhones (using apps like **VISP**, **Larix Broadcaster**, or **Moblin**) over 5G into `Cam 1 Feed` / `Cam 2 Feed` via a cloud **MediaMTX** relay (e.g. AWS EC2), see the dedicated setup guide: [docs/srt-relay-guide.md](docs/srt-relay-guide.md) and [`obs/mediamtx.example.yml`](obs/mediamtx.example.yml).
 
 ---
 

@@ -23,7 +23,11 @@ wedding-stream-overlay/
 ├── standby.html                      # 單機待機畫面（file://）
 ├── obs/
 │   ├── Wedding_Stream_Scene.json     # 去個人化的 OBS 場景集範本
-│   └── Wedding_Stream_Profile.ini    # 去個人化的 1920x1080 OBS 設定檔範本
+│   ├── Wedding_Stream_Profile.ini    # 去個人化的 1920x1080 OBS 設定檔範本
+│   └── mediamtx.example.yml          # 選用的 MediaMTX SRT 中繼範例設定
+├── docs/
+│   ├── srt-relay-guide.md            # 選用的手機 SRT → 雲端中繼 → OBS 指南（英文）
+│   └── srt-relay-guide.zh-TW.md      # 選用的手機 SRT → 雲端中繼 → OBS 指南（繁體中文）
 └── drinkcam_server/
     ├── server.py                     # Python 3.8+ 純標準函式庫 HTTP + SSE 控制伺服器
     ├── config.json                   # 動態文字與輪播預設設定檔
@@ -114,6 +118,10 @@ wedding-stream-overlay/
   - 於 OBS 點選 **場景集 → 匯入**。
   - 將 `Cam 1 Feed` / `Cam 2 Feed` 中的 SRT 位址（`YOUR_SRT_SERVER_IP`）改為您的串流接收伺服器，或替換為本機擷取卡／攝影機來源。
   - 將 `Standby Browser` 的本機路徑 `/path/to/wedding-stream-overlay/standby.html` 更新為您電腦上的實際路徑。
+
+### 選用架構：手機 5G SRT（VISP 等）→ 雲端中繼 → OBS 多機位
+
+如果您想使用現場遊走拍攝的 iPhone（搭配 **VISP**、**Larix Broadcaster** 或 **Moblin** 等 App）透過 5G 走 SRT 推流到雲端 **MediaMTX**（例如 AWS EC2）再拉回 OBS 的 `Cam 1 Feed` / `Cam 2 Feed`，請參閱：[docs/srt-relay-guide.zh-TW.md](docs/srt-relay-guide.zh-TW.md) 與範例設定 [`obs/mediamtx.example.yml`](obs/mediamtx.example.yml)。
 
 ---
 

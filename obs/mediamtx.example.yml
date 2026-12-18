@@ -1,0 +1,32 @@
+# Example MediaMTX configuration for multi-camera wedding SRT relay.
+# Usage:
+#   docker run --rm -it -p 8890:8890/udp \
+#     -v $(pwd)/mediamtx.example.yml:/mediamtx.yml bluenviron/mediamtx:latest
+#
+# Mobile app pushes to:
+#   srt://<YOUR_SERVER_IP>:8890?streamid=publish:cam1
+#   srt://<YOUR_SERVER_IP>:8890?streamid=publish:cam2
+#
+# OBS Studio pulls from:
+#   srt://<YOUR_SERVER_IP>:8890?streamid=read:cam1&latency=100
+#   srt://<YOUR_SERVER_IP>:8890?streamid=read:cam2&latency=100
+
+logLevel: info
+
+# Disable unused protocols to keep the relay surface minimal.
+rtsp: no
+rtmp: no
+hls: no
+webrtc: no
+
+srt: yes
+srtAddress: :8890
+
+paths:
+  cam1:
+    # Optional: restrict publishing/reading with a passphrase in production:
+    # srtPublishPassphrase: change-me-publish-secret
+    # srtReadPassphrase: change-me-read-secret
+  cam2:
+    # srtPublishPassphrase: change-me-publish-secret
+    # srtReadPassphrase: change-me-read-secret

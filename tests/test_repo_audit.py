@@ -16,7 +16,7 @@ FORBIDDEN_HASHES = {
 }
 CDN_HOST = "fonts." + "googleapis.com"
 HOME_PREFIX_RE = re.compile(r"/" + r"users/[a-z0-9._-]+")
-SHIPPABLE_EXTS = (".py", ".html", ".json", ".ini", ".md", ".sh", ".bat", ".command", ".txt")
+SHIPPABLE_EXTS = (".py", ".html", ".json", ".ini", ".md", ".sh", ".bat", ".command", ".txt", ".yml")
 
 
 class TestScaffolding(unittest.TestCase):
@@ -40,6 +40,7 @@ class TestRepoAudit(unittest.TestCase):
             os.path.join(ROOT, "standby.html"),
             os.path.join(ROOT, "drink_cam_overlay_v3.html"),
             os.path.join(ROOT, "obs"),
+            os.path.join(ROOT, "docs"),
             os.path.join(ROOT, "drinkcam_server"),
             os.path.join(ROOT, "tests"),
         ]
