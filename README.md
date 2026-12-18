@@ -165,6 +165,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 
 ---
 
-## License
+## License & Copyright Statement
 
-Code is licensed under the [MIT License](LICENSE). Bundled `.woff2` fonts in `drinkcam_server/fonts/` are licensed under SIL OFL-1.1.
+- **Code:** Licensed under the [MIT License](LICENSE).
+- **No Copyrighted Third-Party Documents or Media:** This repository does not contain any proprietary documents, private files, or copyrighted third-party photographs. All sample images in `drinkcam_server/photos/` (`demo-01-*` through `demo-07-*`) are AI-generated synthetic placeholders for demonstration only.
+- **Bundled Fonts:** The `.woff2` font files in `drinkcam_server/fonts/` are unmodified open-source distributions licensed under **SIL OFL-1.1** (see `drinkcam_server/fonts/LICENSE-*.txt` and `drinkcam_server/fonts/SOURCES.txt`).

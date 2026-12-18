@@ -163,6 +163,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 
 ---
 
-## 授權條款
+## 授權條款與版權聲明
 
-程式碼採用 [MIT License](LICENSE) 授權；`drinkcam_server/fonts/` 內建字型則遵循 SIL OFL-1.1 授權條款。
+- **程式碼：** 採用 [MIT License](LICENSE) 開源授權（含無擔保與免責條款）。
+- **無受版權保護之第三方文件或圖片素材聲明：** 本專案不包含任何受版權限制的第三方文件、私人資料或商業圖庫照片；`drinkcam_server/photos/` 內附的 Demo 相片（`demo-01-*` 至 `demo-07-*`）均為 AI 生成的虛構範例圖，僅供功能展示使用。
+- **內建字型：** `drinkcam_server/fonts/` 內的 `.woff2` 字型檔均為未經修改的開源字型，依 **SIL OFL-1.1** 授權隨附（詳見 `drinkcam_server/fonts/LICENSE-*.txt` 與 `SOURCES.txt`）。
