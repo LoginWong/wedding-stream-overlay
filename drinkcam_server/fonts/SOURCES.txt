@@ -1,0 +1,24 @@
+Web fonts bundled for offline use by the wedding stream overlays.
+
+Source     : Fontsource npm packages, version 5.3.0 (self-hosted Google Fonts)
+Licence    : SIL Open Font License 1.1 for all four families - see LICENSE-*.txt
+Retrieved  : 2026-09-09
+
+  cinzel-latin-{400,700,900}-normal.woff2
+      npm @fontsource/cinzel@5.3.0
+  montserrat-latin-{400,700,900}-normal.woff2
+      npm @fontsource/montserrat@5.3.0
+  great-vibes-latin-400-normal.woff2
+      npm @fontsource/great-vibes@5.3.0
+  noto-serif-tc-chinese-traditional-{600,900}-normal.woff2
+      npm @fontsource/noto-serif-tc@5.3.0
+      Full chinese-traditional subset, 6606 glyphs. Verified to cover every
+      CJK character used across the project's HTML files (263 unique).
+
+OFL-1.1 permits bundling and redistribution. The Reserved Font Names must not
+be used for modified versions; these files are unmodified.
+
+To re-fetch:
+  npm pack @fontsource/<family>
+  tar xzf fontsource-<family>-5.3.0.tgz
+  # files are under package/files/

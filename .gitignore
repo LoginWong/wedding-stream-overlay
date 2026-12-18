@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# macOS
+.DS_Store
+
+# Editor / scratch
+.superpowers/
+
+# User photos dropped into drinkcam_server/photos/ (keep demo photos & .gitkeep)
+drinkcam_server/photos/*
+!drinkcam_server/photos/.gitkeep
+!drinkcam_server/photos/demo-*.jpg
+!drinkcam_server/photos/demo-*.png

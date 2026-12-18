@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<title>Wedding Stream - Unified Cam Overlay</title>
+<style>
+  /* ---------------------------------------------------------------------
+   * Locally bundled webfonts - Fontsource 5.3.0, OFL-1.1.
+   * See fonts/SOURCES.txt for provenance and licence files.
+   *
+   * No external network dependency: this renders identically with the venue
+   * internet down. font-display:block waits for the (local, sub-50ms) file
+   * instead of flashing a fallback font on stream.
+   * ------------------------------------------------------------------- */
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:400; font-display:block;
+               src:url('fonts/cinzel-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:700; font-display:block;
+               src:url('fonts/cinzel-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:900; font-display:block;
+               src:url('fonts/cinzel-latin-900-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Montserrat'; font-style:normal; font-weight:400; font-display:block;
+               src:url('fonts/montserrat-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Montserrat'; font-style:normal; font-weight:700; font-display:block;
+               src:url('fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Montserrat'; font-style:normal; font-weight:900; font-display:block;
+               src:url('fonts/montserrat-latin-900-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Noto Serif TC'; font-style:normal; font-weight:900; font-display:block;
+               src:url('fonts/noto-serif-tc-chinese-traditional-900-normal.woff2') format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px; height: 1080px;
+    background: transparent; overflow: hidden; position: relative;
+    user-select: none;
+    font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  /* ===================================================================
+   * Per-scene palette. Everything below is written against these vars,
+   * so a scene change is a single data-scene swap on <body>.
+   * =================================================================== */
+  body[data-scene="drink"] {
+    --a: #ffaa00; --a2: #ff3b30; --ink: #ffeb99;
+    --glow-a: 255,170,0; --glow-b: 255,59,48; --panel: 35,18,5;
+  }
+  body[data-scene="kiss"] {
+    --a: #ff7b90; --a2: #ff2a6d; --ink: #ffd6e0;
+    --glow-a: 255,105,180; --glow-b: 255,42,109; --panel: 40,10,25;
+  }
+  body[data-scene="toast"] {
+    --a: #ffd700; --a2: #ff6600; --ink: #ffeb99;
+    --glow-a: 255,215,0; --glow-b: 255,102,0; --panel: 35,20,5;
+  }
+  body[data-scene="none"] {
+    --a: #888; --a2: #555; --ink: #ccc;
+    --glow-a: 128,128,128; --glow-b: 80,80,80; --panel: 20,20,20;
+  }
+  body.done { --a: #4cd964; --a2: #00c853; --glow-a: 76,217,100; --glow-b: 0,200,83; }
+
+  /* master fade: scene "none", hidden, or mid-swap */
+  #stage { position: absolute; inset: 0; transition: opacity .35s ease; opacity: 1; }
+  body[data-scene="none"] #stage,
+  body.hidden #stage,
+  body.swapping #stage { opacity: 0; }
+
+  /* ---------------- frame ---------------- */
+  .frame {
+    position: absolute; top: 28px; left: 28px; right: 28px; bottom: 28px;
+    border: 4px solid var(--a); border-radius: 26px;
+    box-shadow: 0 0 35px rgba(var(--glow-a), .75), inset 0 0 30px rgba(var(--glow-b), .45);
+    pointer-events: none; z-index: 5;
+    animation: framePulse 1.8s infinite alternate ease-in-out;
+  }
+  @keyframes framePulse {
+    0%   { border-color: var(--a);  box-shadow: 0 0 30px rgba(var(--glow-a), .6); }
+    100% { border-color: var(--a2); box-shadow: 0 0 50px rgba(var(--glow-b), .85); }
+  }
+  body.done .frame { animation: none; }
+  .frame-inner {
+    position: absolute; top: 42px; left: 42px; right: 42px; bottom: 42px;
+    border: 1px solid rgba(255,255,255,.28); border-radius: 18px;
+    pointer-events: none; z-index: 5;
+  }
+
+  /* ---------------- header (identical across scenes) ---------------- */
+  .header { position: absolute; top: 45px; left: 50%; transform: translateX(-50%); z-index: 10; }
+  .header-card {
+    display: inline-flex; flex-direction: column; align-items: center;
+    padding: 8px 60px 10px;
+    background: radial-gradient(ellipse at center, rgba(var(--panel), .92) 0%, rgba(8,5,2,.85) 100%);
+    backdrop-filter: blur(12px);
+    border: 2px solid var(--a); border-radius: 50px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.7), 0 0 20px rgba(var(--glow-a), .4);
+  }
+  .couple {
+    font-family: 'Cinzel', 'Times New Roman', serif;
+    font-size: 36px; font-weight: 900; letter-spacing: 5px;
+    background: linear-gradient(135deg, #fff 0%, #fff6d9 35%, var(--a) 75%, var(--a2) 100%);
+    background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+  }
+  .sub {
+    font-family: 'Cinzel', 'Times New Roman', serif;
+    font-size: 13px; letter-spacing: 8px; color: var(--ink);
+    margin-top: 2px; text-transform: uppercase; opacity: .9;
+  }
+
+  /* ---------------- HUD (drink cam only) ---------------- */
+  .hud {
+    position: absolute; top: 96px; z-index: 10;
+    background: rgba(var(--panel), .9);
+    border: 2.5px solid var(--a2); border-radius: 16px;
+    padding: 10px 20px; min-width: 190px;
+    display: none; flex-direction: column; align-items: center;
+    box-shadow: 0 0 25px rgba(var(--glow-b), .6);
+    transition: border-color .3s, box-shadow .3s;
+  }
+  body[data-scene="drink"] .hud { display: flex; }
+  .hud-left  { left: 96px; }
+  .hud-right { right: 96px; border-color: var(--a); box-shadow: 0 0 25px rgba(var(--glow-a), .5); }
+  body.running .hud-left { animation: siren 1.2s infinite alternate ease-in-out; }
+  body.idle    .hud { opacity: .75; }
+  @keyframes siren {
+    0%   { transform: scale(1);    box-shadow: 0 0 20px rgba(var(--glow-b), .5); }
+    100% { transform: scale(1.04); box-shadow: 0 0 35px rgba(var(--glow-b), .9); }
+  }
+  .hud-label { font-size: 13px; font-weight: 900; letter-spacing: 3px; color: var(--ink); text-transform: uppercase; }
+  .hud-num {
+    font-family: 'Courier New', monospace; font-variant-numeric: tabular-nums;
+    font-size: 44px; font-weight: 900; line-height: 1; margin-top: 4px;
+    color: var(--a2); text-shadow: 0 0 15px rgba(var(--glow-b), .9);
+  }
+  .hud-num.sm { font-size: 26px; color: #fff; text-shadow: 0 0 10px rgba(var(--glow-a), .9); }
+
+  /* ---------------- side strips ---------------- */
+  .strip {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(var(--panel), .8);
+    border: 1.5px solid var(--a); border-radius: 14px;
+    padding: 18px 10px; z-index: 8;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    box-shadow: 0 0 15px rgba(var(--glow-a), .3);
+  }
+  .strip-left  { left: 96px; }
+  .strip-right { right: 96px; }
+  .strip-text {
+    writing-mode: vertical-rl;
+    font-family: 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif;
+    font-size: 22px; font-weight: 900; letter-spacing: 8px;
+    color: #fff6e0; text-shadow: 0 0 12px rgba(var(--glow-a), .9);
+  }
+  .strip-icon { font-size: 24px; }
+
+  /* ---------------- centre widgets ---------------- */
+  .center-num {
+    position: absolute; top: 46%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 200px; font-weight: 900; letter-spacing: 6px;
+    color: #fff; z-index: 12; opacity: 0; pointer-events: none;
+    text-shadow: 0 0 30px rgba(var(--glow-b), 1), 0 0 80px rgba(var(--glow-b), .8), 0 8px 24px rgba(0,0,0,.9);
+  }
+  .center-num.tick { animation: numTick .95s 1 ease-out; }
+  @keyframes numTick {
+    0%   { transform: translate(-50%,-50%) scale(1.9); opacity: 0; }
+    22%  { transform: translate(-50%,-50%) scale(1);   opacity: 1; }
+    75%  { transform: translate(-50%,-50%) scale(1);   opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(.85); opacity: 0; }
+  }
+  .stamp {
+    position: absolute; top: 47%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif;
+    font-size: 96px; font-weight: 900; letter-spacing: 14px;
+    color: #fff; z-index: 12; opacity: 0; white-space: nowrap; pointer-events: none;
+    text-shadow: 0 0 25px rgba(var(--glow-a), 1), 0 0 70px rgba(var(--glow-b), .9), 0 6px 18px rgba(0,0,0,.9);
+  }
+  .stamp.show { animation: stampIn .7s 1 cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes stampIn {
+    0%   { transform: translate(-50%,-50%) scale(2.2) rotate(-8deg); opacity: 0; }
+    55%  { transform: translate(-50%,-50%) scale(.95) rotate(2deg);  opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1)   rotate(0deg);  opacity: 1; }
+  }
+
+  /* ---------------- bottom stage ---------------- */
+  .bottom {
+    position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; z-index: 10;
+  }
+  .clash { position: relative; height: 66px; width: 260px; display: flex; justify-content: center; align-items: center; margin-bottom: 6px; }
+  .cup { font-size: 56px; position: absolute; filter: drop-shadow(0 0 15px rgba(var(--glow-a), .85)); }
+  .cup-l { left: 42px; transform-origin: bottom right; }
+  .cup-r { right: 42px; transform-origin: bottom left; transform: scaleX(-1); }
+  .pop {
+    position: absolute; top: -6px; z-index: 2;
+    background: var(--a); color: #111;
+    font-size: 16px; font-weight: 900; letter-spacing: 2px;
+    padding: 3px 14px; border-radius: 20px; border: 2px solid #fff;
+    box-shadow: 0 0 15px rgba(var(--glow-a), 1);
+    transform: scale(0); opacity: 0; white-space: nowrap;
+  }
+  /* one-shot: JS toggles .clink and forces a reflow so it can re-fire */
+  .clash.clink .cup-l { animation: clashL .9s 1 ease-in-out; }
+  .clash.clink .cup-r { animation: clashR .9s 1 ease-in-out; }
+  .clash.clink .pop   { animation: popIn  .9s 1 ease-in-out; }
+  @keyframes clashL {
+    0%, 20%, 100% { transform: rotate(0deg) translateX(0); }
+    45% { transform: rotate(-25deg) translateX(-15px); }
+    62% { transform: rotate(18deg)  translateX(25px); }
+  }
+  @keyframes clashR {
+    0%, 20%, 100% { transform: scaleX(-1) rotate(0deg) translateX(0); }
+    45% { transform: scaleX(-1) rotate(-25deg) translateX(-15px); }
+    62% { transform: scaleX(-1) rotate(18deg)  translateX(25px); }
+  }
+  @keyframes popIn {
+    0%, 55%, 100% { transform: scale(0); opacity: 0; }
+    64% { transform: scale(1.35) rotate(8deg);  opacity: 1; }
+    88% { transform: scale(1.05) rotate(-4deg); opacity: 1; }
+    99% { opacity: 0; }
+  }
+
+  .board {
+    display: flex; flex-direction: column; align-items: center;
+    background: radial-gradient(ellipse at center, rgba(var(--panel), .95) 0%, rgba(12,7,2,.88) 100%);
+    backdrop-filter: blur(15px);
+    padding: 12px 65px; border-radius: 50px;
+    border: 2.5px solid var(--a);
+    box-shadow: 0 0 45px rgba(var(--glow-a), .7), 0 15px 35px rgba(0,0,0,.85);
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .board-title {
+    font-size: 58px; font-weight: 900; letter-spacing: 8px; color: #fff;
+    text-shadow: 0 0 15px rgba(var(--glow-a), 1), 0 0 35px rgba(var(--glow-b), .9), 0 0 60px rgba(var(--glow-b), .6);
+    display: flex; align-items: center; gap: 15px; white-space: nowrap;
+  }
+  .meter {
+    width: 480px; height: 18px; margin-top: 8px;
+    background: rgba(0,0,0,.8); border: 2px solid var(--a);
+    border-radius: 20px; overflow: hidden; position: relative;
+  }
+  body[data-scene="kiss"] .meter { display: none; }
+  .meter-fill { height: 100%; width: 100%; border-radius: 20px; will-change: width; }
+  .meter-fill.drain  { background: linear-gradient(90deg, #ff3b30 0%, #ff9500 40%, #ffcc00 80%, #fff 100%); }
+  .meter-fill.charge { background: linear-gradient(90deg, #4cd964 0%, #ffcc00 50%, #ff3b30 100%); }
+  .slogan {
+    margin-top: 6px;
+    font-family: 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif;
+    font-size: 24px; font-weight: 900; letter-spacing: 7px;
+    color: var(--ink); text-shadow: 0 2px 8px rgba(0,0,0,.9); white-space: nowrap;
+  }
+
+  #fx { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 2; pointer-events: none; }
+
+  /* rehearsal readout - CONFIG.debug only */
+  #dbg {
+    position: absolute; bottom: 8px; left: 8px; z-index: 99;
+    font: 12px/1.5 'Courier New', monospace; color: #0f0;
+    background: rgba(0,0,0,.8); padding: 5px 9px; border-radius: 4px;
+    display: none; white-space: pre;
+  }
+  body.debug #dbg { display: block; }
+</style>
+</head>
+<body data-scene="none" class="idle">
+
+<div id="stage">
+  <canvas id="fx"></canvas>
+  <div class="frame"></div>
+  <div class="frame-inner"></div>
+
+  <div class="header">
+    <div class="header-card">
+      <div class="couple" id="coupleName">Alex &amp; Jordan</div>
+      <div class="sub" id="coupleSub">Wedding Celebration</div>
+    </div>
+  </div>
+
+  <div class="hud hud-left">
+    <div class="hud-label" id="hudLabelL">CHUG TIMER</div>
+    <div class="hud-num" id="hudNumL">05s</div>
+  </div>
+  <div class="hud hud-right">
+    <div class="hud-label" id="hudLabelR">DRINK STATUS</div>
+    <div class="hud-num sm" id="hudNumR">100% FULL</div>
+  </div>
+
+  <div class="strip strip-left">
+    <div class="strip-text" id="stripTextL"></div>
+    <span class="strip-icon" id="stripIconL"></span>
+  </div>
+  <div class="strip strip-right">
+    <div class="strip-text" id="stripTextR"></div>
+    <span class="strip-icon" id="stripIconR"></span>
+  </div>
+
+  <div class="center-num" id="centerNum"></div>
+  <div class="stamp" id="stamp"></div>
+
+  <div class="bottom">
+    <div class="clash" id="clash">
+      <div class="cup cup-l" id="cupL"></div>
+      <div class="pop" id="pop"></div>
+      <div class="cup cup-r" id="cupR"></div>
+    </div>
+    <div class="board">
+      <div class="board-title">
+        <span id="titleIconL"></span><span id="titleText"></span><span id="titleIconR"></span>
+      </div>
+      <div class="meter"><div class="meter-fill drain" id="meter"></div></div>
+      <div class="slogan" id="slogan"></div>
+    </div>
+  </div>
+</div>
+
+<div id="dbg"></div>
+
+<script>
+/* =========================================================================
+ * Unified wedding cam overlay - one OBS browser source, three effects.
+ *
+ * Cues and dynamic text configuration arrive over Server-Sent Events from
+ * server.py. The overlay is a pure receiver: it never issues commands, and it
+ * renders nothing at all until it is told which scene to show.
+ *
+ * Keyboard fallback (right-click the source in OBS > Interact):
+ *   0 none   1 drink   2 kiss   3 toast
+ *   D drink chug   K kiss countdown   T toast charge
+ *   C clink   B burst   R reset   H toggle master fade
+ * ========================================================================= */
+
+var CONFIG = {
+  eventsUrl: '/events?role=overlay',
+  swapMs:    350,     // cross-fade time when changing scene
+  debug:     false    // true = show cue/state readout bottom-left (rehearsal only)
+};
+
+/* Scene definitions. Server config.json overrides these dynamically on boot
+ * and whenever the operator edits text in console.html. */
+var SCENES = {
+  drink: {
+    title: 'DRINK CAM!', iconL: '⚡', iconR: '⚡',
+    slogan: '🍺 乾 杯 吹 喇 叭 ‧ 飲 勝 🍺',
+    stripL: '一滴不留', stripLI: '🍻',
+    stripR: '吹雞全清', stripRI: '🚀',
+    cup: '🍺', meter: 'drain', particle: 'gold',
+    stamp: '見 底 🍻', clinkLabel: 'CHEERS!'
+  },
+  kiss: {
+    title: 'KISS CAM!', iconL: '💋', iconR: '💖',
+    slogan: '✨ 甜 蜜 親 吻 ‧ 浪 漫 定 格 ✨',
+    stripL: '甜蜜一刻', stripLI: '💕',
+    stripR: '幸福見證', stripRI: '💐',
+    cup: '💗', meter: 'none', particle: 'heart',
+    stamp: 'KISS! 💋', clinkLabel: 'MWAH!'
+  },
+  toast: {
+    title: 'TOAST CAM!', iconL: '🔥', iconR: '🔥',
+    slogan: '⚡ BOTTOMS UP ‧ 飲 勝！乾 杯！⚡',
+    stripL: '全場齊飲', stripLI: '🥂',
+    stripR: '一杯不留', stripRI: '🍻',
+    cup: '🥂', meter: 'charge', particle: 'gold',
+    stamp: '乾 杯 🎉', clinkLabel: 'CHEERS!'
+  }
+};
+
+/* Drink drain profile: [normalisedTime, remainingPercent]. */
+var DRAIN_PROFILE = [
+  [0.00, 100], [0.10, 72], [0.28, 72],
+  [0.40,  46], [0.56, 46],
+  [0.72,  18], [0.84, 18],
+  [1.00,   0]
+];
+
+var el = {};
+['stage','fx','coupleName','coupleSub','clash','cupL','cupR','pop','meter','slogan',
+ 'titleText','titleIconL','titleIconR','stripTextL','stripTextR','stripIconL','stripIconR',
+ 'hudNumL','hudNumR','hudLabelL','hudLabelR','centerNum','stamp','dbg'].forEach(function (id) {
+  el[id] = document.getElementById(id);
+});
+
+var scene = 'none';
+var phase = 'idle';           // idle | running | done | manual
+var rafId = null;
+var seqTimers = [];
+var sse = null;
+var sseOnline = false;
+var swapping = false;
+
+/* ---------------------------------------------------------------- utils -- */
+function setBodyClass() {
+  var cls = [phase];
+  if (CONFIG.debug) cls.push('debug');
+  if (document.body.dataset.hidden === '1') cls.push('hidden');
+  if (swapping) cls.push('swapping');          // must survive unrelated repaints
+  document.body.className = cls.join(' ');
+}
+function log(msg) {
+  if (!CONFIG.debug) return;
+  el.dbg.textContent = '[overlay] sse=' + (sseOnline ? 'ONLINE' : 'offline') +
+    '  scene=' + scene + '  phase=' + phase + '\nlast: ' + msg;
+}
+function clearTimers() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  seqTimers.forEach(clearTimeout);
+  seqTimers = [];
+}
+function later(fn, ms) { seqTimers.push(setTimeout(fn, ms)); }
+
+/* Re-fire a one-shot CSS animation: drop the class, force reflow, re-add. */
+function replay(node, cls) {
+  node.classList.remove(cls);
+  void node.offsetWidth;              // reflow - required, do not remove
+  node.classList.add(cls);
+}
+
+/* ------------------------------------------------------------- rendering - */
+function applySceneLabels(name) {
+  var s = SCENES[name];
+  if (!s) return;
+  el.titleText.textContent  = s.title;
+  el.titleIconL.textContent = s.iconL;
+  el.titleIconR.textContent = s.iconR;
+  el.slogan.textContent     = s.slogan;
+  el.stripTextL.textContent = s.stripL;
+  el.stripIconL.textContent = s.stripLI;
+  el.stripTextR.textContent = s.stripR;
+  el.stripIconR.textContent = s.stripRI;
+  el.cupL.textContent       = s.cup;
+  el.cupR.textContent       = s.cup;
+}
+
+function applySceneContent(name) {
+  var s = SCENES[name];
+  if (!s) return;
+  applySceneLabels(name);
+  el.meter.className = 'meter-fill ' + (s.meter === 'charge' ? 'charge' : 'drain');
+  el.meter.style.width = (s.meter === 'charge') ? '0%' : '100%';
+  el.hudNumL.textContent = '05s';
+  el.hudNumR.textContent = '100% FULL';
+}
+
+function applyConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  if (typeof cfg.couple === 'string') {
+    el.coupleName.textContent = cfg.couple;
+    document.title = (cfg.couple || 'Wedding Stream') + ' - Unified Cam Overlay';
+  }
+  if (typeof cfg.subtitle === 'string') {
+    el.coupleSub.textContent = cfg.subtitle;
+  }
+  if (cfg.scenes && typeof cfg.scenes === 'object') {
+    ['drink', 'kiss', 'toast'].forEach(function (k) {
+      var patch = cfg.scenes[k];
+      if (!patch || typeof patch !== 'object') return;
+      ['title', 'iconL', 'iconR', 'slogan', 'stripL', 'stripLI', 'stripR', 'stripRI', 'stamp', 'clinkLabel'].forEach(function (f) {
+        if (typeof patch[f] === 'string') SCENES[k][f] = patch[f];
+      });
+    });
+  }
+  if (scene !== 'none') {
+    applySceneLabels(scene);
+    if (phase === 'done' && el.stamp.classList.contains('show')) {
+      el.stamp.textContent = SCENES[scene].stamp;
+    }
+  }
+  log('config applied');
+}
+
+function setScene(name) {
+  if (!(name in SCENES) && name !== 'none') return;
+  if (name === scene) { resetScene(); return; }
+  clearTimers();
+  swapping = true;
+  phase = 'idle';
+  setBodyClass();
+  el.stamp.classList.remove('show');
+  later(function () {
+    scene = name;
+    document.body.dataset.scene = name;
+    if (name !== 'none') applySceneContent(name);
+    ambient();                    // AFTER the swap: particle kind follows the new scene
+    swapping = false;
+    setBodyClass();
+    log('scene -> ' + name);
+  }, CONFIG.swapMs);
+}
+
+/* Run an effect in a given scene, cross-fading first if we are not there yet. */
+function withScene(name, fn) {
+  if (scene === name) { clearTimers(); fn(); return; }
+  setScene(name);
+  later(fn, CONFIG.swapMs + 40);
+}
+
+function resetScene() {
+  clearTimers();
+  phase = 'idle';
+  el.stamp.classList.remove('show');
+  el.centerNum.classList.remove('tick');
+  el.centerNum.style.opacity = 0;
+  el.clash.classList.remove('clink');
+  if (scene !== 'none') applySceneContent(scene);
+  setBodyClass();
+  log('reset');
+}
+
+function clink(label) {
+  var fallback = (SCENES[scene] && SCENES[scene].clinkLabel) || 'CHEERS!';
+  el.pop.textContent = label || fallback;   // textContent: server text is data, never markup
+  replay(el.clash, 'clink');
+}
+
+function showStamp(text) {
+  el.stamp.textContent = text;
+  replay(el.stamp, 'show');
+}
+
+/* ------------------------------------------------------------ drink cam -- */
+function percentAt(t) {
+  for (var i = 0; i < DRAIN_PROFILE.length - 1; i++) {
+    var a = DRAIN_PROFILE[i], b = DRAIN_PROFILE[i + 1];
+    if (t >= a[0] && t <= b[0]) {
+      var span = (b[0] - a[0]) || 1;
+      return a[1] + (b[1] - a[1]) * ((t - a[0]) / span);
+    }
+  }
+  return 0;
+}
+
+function drinkPaint(pct, remain) {
+  el.meter.style.width = pct.toFixed(1) + '%';
+  el.hudNumR.textContent = Math.round(pct) + '% FULL';
+  el.hudNumL.textContent = (remain < 10 ? '0' : '') + remain + 's';
+}
+
+function drinkStart(seconds) {
+  withScene('drink', function () {
+    phase = 'running'; setBodyClass();
+    clink('CHUG IT!');
+    var durMs = seconds * 1000, t0 = null;
+    (function tick(now) {
+      if (t0 === null) t0 = now;
+      var t = Math.min(1, (now - t0) / durMs);
+      drinkPaint(percentAt(t), Math.max(0, Math.ceil(seconds * (1 - t))));
+      if (t < 1) { rafId = requestAnimationFrame(tick); }
+      else { rafId = null; drinkFinish(); }
+    })(performance.now());
+    log('drink_start ' + seconds + 's');
+  });
+}
+
+function drinkFinish() {
+  withScene('drink', function () {
+    phase = 'done'; setBodyClass();
+    el.meter.style.width = '0%';
+    el.hudNumR.textContent = 'EMPTY!';
+    el.hudNumL.textContent = '00s';
+    clink('ALL CLEAR!');
+    burst(960, 640, 90, 'gold');
+    showStamp(SCENES.drink.stamp);
+    log('drink_finish');
+  });
+}
+
+function drinkSet(pct) {
+  withScene('drink', function () {
+    phase = 'manual'; setBodyClass();
+    drinkPaint(pct, Math.max(0, Math.round(5 * pct / 100)));
+    log('drink_set ' + pct + '%');
+  });
+}
+
+/* -------------------------------------------------------------- kiss cam - */
+function kissCount(seconds) {
+  withScene('kiss', function () {
+    phase = 'running'; setBodyClass();
+    var n = Math.round(seconds);
+    for (var i = 0; i < n; i++) {
+      (function (k) {
+        later(function () {
+          el.centerNum.textContent = String(n - k);
+          replay(el.centerNum, 'tick');
+        }, k * 1000);
+      })(i);
+    }
+    later(function () {
+      el.centerNum.classList.remove('tick');
+      el.centerNum.style.opacity = 0;
+      phase = 'done'; setBodyClass();
+      showStamp(SCENES.kiss.stamp);
+      burst(960, 700, 120, 'heart');
+      clink(SCENES.kiss.clinkLabel);
+    }, n * 1000);
+    log('kiss_count ' + n);
+  });
+}
+
+/* ------------------------------------------------------------- toast cam - */
+function toastCharge(seconds) {
+  withScene('toast', function () {
+    phase = 'running'; setBodyClass();
+    var durMs = seconds * 1000, t0 = null;
+    (function tick(now) {
+      if (t0 === null) t0 = now;
+      var t = Math.min(1, (now - t0) / durMs);
+      el.meter.style.width = (t * 100).toFixed(1) + '%';
+      if (t < 1) { rafId = requestAnimationFrame(tick); }
+      else { rafId = null; toastPop(); }
+    })(performance.now());
+    log('toast_charge ' + seconds + 's');
+  });
+}
+
+function toastPop() {
+  withScene('toast', function () {
+    phase = 'done'; setBodyClass();
+    el.meter.style.width = '100%';
+    clink(SCENES.toast.clinkLabel);
+    burst(960, 640, 110, 'gold');
+    showStamp(SCENES.toast.stamp);
+    log('toast_pop');
+  });
+}
+
+/* ------------------------------------------------------- particle canvas - */
+var ctx = el.fx.getContext('2d');
+el.fx.width = 1920; el.fx.height = 1080;
+var parts = [];
+
+function ambient() {
+  parts = parts.filter(function (p) { return p.life > 0; });   // keep live bursts
+  var kind = (SCENES[scene] && SCENES[scene].particle) || 'gold';
+  var n = (kind === 'heart') ? 30 : 55;
+  for (var i = 0; i < n; i++) {
+    parts.push({
+      x: Math.random() * 1920, y: Math.random() * 1080,
+      r: (kind === 'heart') ? Math.random() * 12 + 8 : Math.random() * 5 + 2,
+      vx: (Math.random() - 0.5) * 1.2, vy: Math.random() * 2.2 + 1,
+      alpha: Math.random() * 0.7 + 0.3, life: -1, kind: kind, rot: Math.random() * Math.PI
+    });
+  }
+}
+
+function burst(cx, cy, n, kind) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, sp = Math.random() * 10 + 3;
+    parts.push({
+      x: cx, y: cy,
+      r: (kind === 'heart') ? Math.random() * 14 + 6 : Math.random() * 6 + 2,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4,
+      alpha: 1, life: 95, kind: kind, rot: Math.random() * Math.PI,
+      pale: Math.random() < 0.45
+    });
+  }
+}
+
+function drawHeart(p) {
+  var s = p.r, top = s * 0.3;
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  ctx.bezierCurveTo(0, 0, -s / 2, 0, -s / 2, top);
+  ctx.bezierCurveTo(-s / 2, (s + top) / 2, 0, s, 0, s);
+  ctx.bezierCurveTo(0, s, s / 2, (s + top) / 2, s / 2, top);
+  ctx.bezierCurveTo(s / 2, 0, 0, 0, 0, top);
+  ctx.fill();
+}
+
+function render() {
+  ctx.clearRect(0, 0, 1920, 1080);
+  if (scene !== 'none') {
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      if (p.life > 0) {
+        p.life--; p.x += p.vx; p.y += p.vy; p.vy += 0.17; p.alpha = p.life / 95;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+      } else {
+        p.y -= p.vy; p.x += p.vx; p.rot += 0.01;
+        if (p.y < -30) { p.y = 1110; p.x = Math.random() * 1920; }
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (p.kind === 'heart') {
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.pale ? 'rgba(255,255,255,' + p.alpha + ')' : 'rgba(255,105,180,' + p.alpha + ')';
+        ctx.shadowColor = '#ff2a6d'; ctx.shadowBlur = 12;
+        drawHeart(p);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.pale ? 'rgba(255,255,255,' + p.alpha + ')' : 'rgba(255,204,0,' + p.alpha + ')';
+        ctx.shadowColor = '#ff6600'; ctx.shadowBlur = 10;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(render);
+}
+
+/* --------------------------------------------------------- cue dispatch -- */
+function handleCue(m) {
+  switch (m.cmd) {
+    case 'scene':        setScene(m.name);                               break;
+    case 'visible':      document.body.dataset.hidden = m.on ? '0' : '1';
+                         setBodyClass(); log('visible=' + m.on);         break;
+    case 'reset':        resetScene();                                   break;
+    case 'drink_start':  drinkStart(m.seconds);                          break;
+    case 'drink_set':    drinkSet(m.pct);                                break;
+    case 'drink_finish': drinkFinish();                                  break;
+    case 'kiss_burst':   withScene('kiss', function () {
+                           burst(960, 720, 120, 'heart');
+                           clink(SCENES.kiss.clinkLabel);
+                         });                                             break;
+    case 'kiss_count':   kissCount(m.seconds);                           break;
+    case 'toast_charge': toastCharge(m.seconds);                         break;
+    case 'toast_pop':    toastPop();                                     break;
+    case 'clink':        clink(m.label);                                 break;
+    default:             log('ignored cue: ' + m.cmd);
+  }
+}
+
+/* -------------------------------------------------------------- transport - */
+function connect() {
+  try {
+    sse = new EventSource(CONFIG.eventsUrl);
+  } catch (e) {
+    log('EventSource unavailable');
+    return;
+  }
+  sse.onopen = function () { sseOnline = true; log('sse open'); };
+  sse.onerror = function () { sseOnline = false; log('sse error (auto-retry)'); };
+  sse.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'hello') {
+      sseOnline = true;
+      if (m.config) applyConfig(m.config);
+      if (m.scene && m.scene !== scene) { setScene(m.scene); }
+      document.body.dataset.hidden = (m.visible === false) ? '1' : '0';
+      setBodyClass();
+      log('hello - resync scene=' + m.scene);
+      return;
+    }
+    if (m.type === 'config') {
+      applyConfig(m.config);
+      return;
+    }
+    if (m.type === 'cmd') handleCue(m);
+  };
+}
+
+/* ------------------------------------------------- keyboard fallback ----- */
+window.addEventListener('keydown', function (e) {
+  var k = (e.key || '').toLowerCase();
+  var map = { '0': 'none', '1': 'drink', '2': 'kiss', '3': 'toast' };
+  if (map[k]) { setScene(map[k]); return; }
+  if (k === 'd') drinkStart(5);
+  else if (k === 'k') kissCount(3);
+  else if (k === 't') toastCharge(3);
+  else if (k === 'c') clink();
+  else if (k === 'b') burst(960, 700, 100, (SCENES[scene] || {}).particle || 'gold');
+  else if (k === 'r') resetScene();
+  else if (k === 'h') {
+    document.body.dataset.hidden = document.body.dataset.hidden === '1' ? '0' : '1';
+    setBodyClass();
+  }
+});
+
+/* ------------------------------------------------------------------ boot - */
+document.body.dataset.scene = 'none';
+document.body.dataset.hidden = '0';
+setBodyClass();
+ambient();
+render();
+connect();
+log('boot');
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<title>Wedding Stream - Photo Slideshow</title>
+<style>
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:400; font-display:block;
+               src:url('fonts/cinzel-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:700; font-display:block;
+               src:url('fonts/cinzel-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Cinzel'; font-style:normal; font-weight:900; font-display:block;
+               src:url('fonts/cinzel-latin-900-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Great Vibes'; font-style:normal; font-weight:400; font-display:block;
+               src:url('fonts/great-vibes-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Montserrat'; font-style:normal; font-weight:400; font-display:block;
+               src:url('fonts/montserrat-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Montserrat'; font-style:normal; font-weight:700; font-display:block;
+               src:url('fonts/montserrat-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Noto Serif TC'; font-style:normal; font-weight:600; font-display:block;
+               src:url('fonts/noto-serif-tc-chinese-traditional-600-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Noto Serif TC'; font-style:normal; font-weight:900; font-display:block;
+               src:url('fonts/noto-serif-tc-chinese-traditional-900-normal.woff2') format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px; height: 1080px;
+    background: radial-gradient(ellipse at center, #261b12 0%, #0d0906 70%, #040302 100%);
+    overflow: hidden; position: relative; user-select: none;
+    font-family: 'Cinzel', 'Noto Serif TC', serif;
+  }
+
+  /* ---------------- Dual-layer crossfade stage ---------------- */
+  .stage {
+    position: absolute; inset: 0; z-index: 1;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 1.15s ease-in-out;
+    will-change: opacity;
+  }
+  .slide.active { opacity: 1; z-index: 2; }
+
+  /* Single-photo mode */
+  .slide-single {
+    position: absolute; inset: 0;
+    display: block;
+  }
+  .slide.is-pair .slide-single { display: none; }
+
+  /* Blurred dimmed fill so portrait & landscape photos both fit 16:9 cleanly */
+  .slide-bg {
+    position: absolute; inset: -40px;
+    width: calc(100% + 80px); height: calc(100% + 80px);
+    object-fit: cover;
+    filter: blur(36px) brightness(0.42) saturate(1.1);
+  }
+  .slide-fg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 60px rgba(0,0,0,0.85));
+    transform: scale(1);
+    will-change: transform;
+  }
+  .slide.kb-a .slide-fg { animation: kenBurnsA 16s ease-in-out forwards; }
+  .slide.kb-b .slide-fg { animation: kenBurnsB 16s ease-in-out forwards; }
+
+  /* Side-by-side portrait pair mode: fills full 1080px height like single-photo mode */
+  .slide-pair {
+    position: absolute; inset: 0;
+    display: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 32px;
+    padding: 0;
+    align-items: stretch;
+    justify-items: stretch;
+  }
+  .slide.is-pair .slide-pair { display: grid; }
+  .pair-backdrop {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: 1fr 1fr;
+    z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .pair-backdrop img {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: blur(40px) brightness(0.42) saturate(1.12);
+    transform: scale(1.14);
+  }
+  .pair-cell {
+    position: relative; z-index: 1;
+    min-width: 0; min-height: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+  }
+  .pair-cell-fg {
+    position: relative; z-index: 1;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 55px rgba(0,0,0,0.85));
+    transform: scale(1);
+    will-change: transform, opacity;
+  }
+  .pair-cell-left  .pair-cell-fg { object-position: right center; transform-origin: right center; }
+  .pair-cell-right .pair-cell-fg { object-position: left center;  transform-origin: left center; }
+  .slide.is-pair.kb-a .pair-cell-left  .pair-cell-fg { animation: kenBurnsPairL 16s ease-in-out forwards; }
+  .slide.is-pair.kb-a .pair-cell-right .pair-cell-fg { animation: kenBurnsPairR 16s ease-in-out forwards; }
+  .slide.is-pair.kb-b .pair-cell-left  .pair-cell-fg { animation: kenBurnsPairR 16s ease-in-out forwards; }
+  .slide.is-pair.kb-b .pair-cell-right .pair-cell-fg { animation: kenBurnsPairL 16s ease-in-out forwards; }
+
+  @keyframes kenBurnsPairL {
+    0%   { transform: scale(1) translate(0, 0); }
+    100% { transform: scale(1.055) translate(-4px, -4px); }
+  }
+  @keyframes kenBurnsPairR {
+    0%   { transform: scale(1) translate(0, 0); }
+    100% { transform: scale(1.055) translate(4px, -4px); }
+  }
+
+  @keyframes kenBurnsA {
+    0%   { transform: scale(1) translate(0, 0); }
+    100% { transform: scale(1.065) translate(-8px, -6px); }
+  }
+  @keyframes kenBurnsB {
+    0%   { transform: scale(1.05) translate(8px, 4px); }
+    100% { transform: scale(1) translate(0, 0); }
+  }
+
+  /* ---------------- Empty photo folder fallback ---------------- */
+  #emptyState {
+    position: absolute; inset: 0; z-index: 2;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 80px;
+    background: radial-gradient(circle at 50% 42%, rgba(223,186,98,0.16) 0%, rgba(16,12,8,0.92) 68%, #050403 100%);
+  }
+  body.empty #emptyState { display: flex; }
+  body.empty .stage { opacity: 0; }
+  body.empty .header-box,
+  body.empty .footer-box { display: none; }
+  .empty-eyebrow {
+    font-family: 'Great Vibes', cursive;
+    font-size: 64px; color: #fffae6;
+    text-shadow: 0 0 20px rgba(255,215,0,0.7);
+    margin-bottom: 10px;
+  }
+  .empty-couple {
+    font-family: 'Cinzel', serif;
+    font-size: 72px; font-weight: 900; letter-spacing: 10px;
+    background: linear-gradient(135deg, #fff 0%, #fff2b3 35%, #dfba62 75%, #996e1b 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .empty-sub {
+    margin-top: 14px; font-size: 18px; letter-spacing: 8px;
+    color: rgba(255,242,204,0.8); text-transform: uppercase;
+  }
+  .empty-footer {
+    margin-top: 28px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 24px; font-weight: 600; letter-spacing: 6px;
+    color: #fff2cc;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  }
+  .empty-hint {
+    margin-top: 26px; font-family: 'Montserrat', sans-serif;
+    font-size: 15px; letter-spacing: 1.5px;
+    color: rgba(255,242,204,0.62);
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(223,186,98,0.35);
+    padding: 12px 28px; border-radius: 999px;
+  }
+
+  /* ---------------- Vignette, particles, & champagne gold frame ---------------- */
+  .vignette {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background:
+      radial-gradient(circle at center, rgba(0,0,0,0) 55%, rgba(8,6,4,0.62) 100%),
+      linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 22%, transparent 76%, rgba(0,0,0,0.58) 100%);
+  }
+  #particleCanvas {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    z-index: 4; pointer-events: none;
+  }
+  .gold-border {
+    position: absolute; top: 32px; left: 32px; right: 32px; bottom: 32px;
+    border: 2px solid rgba(223, 186, 98, 0.72); border-radius: 14px;
+    box-shadow: 0 0 24px rgba(223, 186, 98, 0.28), inset 0 0 24px rgba(223, 186, 98, 0.18);
+    z-index: 5; pointer-events: none;
+  }
+  .inner-border {
+    position: absolute; top: 44px; left: 44px; right: 44px; bottom: 44px;
+    border: 1px solid rgba(255, 235, 160, 0.36); border-radius: 9px;
+    z-index: 5; pointer-events: none;
+  }
+
+  /* ---------------- Header & Footer Pills ---------------- */
+  .header-box {
+    position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
+    z-index: 6; text-align: center;
+    background: rgba(14, 10, 6, 0.62);
+    backdrop-filter: blur(10px);
+    padding: 8px 54px 10px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(223, 186, 98, 0.62);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.6);
+    transition: opacity .35s ease;
+  }
+  .header-box.hidden { opacity: 0; pointer-events: none; }
+  .names {
+    font-size: 32px; font-weight: 900; letter-spacing: 5px;
+    background: linear-gradient(135deg, #ffffff 0%, #fff2b3 35%, #dfba62 75%, #b58428 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+  }
+  .sub {
+    font-size: 12px; letter-spacing: 7px; color: #f6e4b6;
+    text-transform: uppercase; opacity: 0.9; margin-top: 2px;
+  }
+
+  .footer-box {
+    position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 6; text-align: center;
+    background: rgba(14, 10, 6, 0.68);
+    backdrop-filter: blur(10px);
+    padding: 10px 46px; border-radius: 40px;
+    border: 1px solid rgba(223, 186, 98, 0.6);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.65);
+    transition: opacity .35s ease;
+  }
+  .footer-box.hidden { opacity: 0; pointer-events: none; }
+  .footer-text {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 22px; font-weight: 600; letter-spacing: 6px;
+    color: #fff2cc; text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body class="empty">
+
+  <div class="stage" id="stage">
+    <div class="slide" id="slideA">
+      <div class="slide-single">
+        <img class="slide-bg" alt="">
+        <img class="slide-fg" alt="">
+      </div>
+      <div class="slide-pair">
+        <div class="pair-backdrop"><img class="pair-bg-l" alt=""><img class="pair-bg-r" alt=""></div>
+        <div class="pair-cell pair-cell-left">
+          <img class="pair-cell-fg pair-cfg-l" alt="">
+        </div>
+        <div class="pair-cell pair-cell-right">
+          <img class="pair-cell-fg pair-cfg-r" alt="">
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="slideB">
+      <div class="slide-single">
+        <img class="slide-bg" alt="">
+        <img class="slide-fg" alt="">
+      </div>
+      <div class="slide-pair">
+        <div class="pair-backdrop"><img class="pair-bg-l" alt=""><img class="pair-bg-r" alt=""></div>
+        <div class="pair-cell pair-cell-left">
+          <img class="pair-cell-fg pair-cfg-l" alt="">
+        </div>
+        <div class="pair-cell pair-cell-right">
+          <img class="pair-cell-fg pair-cfg-r" alt="">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="emptyState">
+    <div class="empty-eyebrow" id="emptyEyebrow">Welcome to the Wedding of</div>
+    <div class="empty-couple" id="emptyCouple">Alex &amp; Jordan</div>
+    <div class="empty-sub" id="emptySub">Wedding Celebration</div>
+    <div class="empty-footer" id="emptyFooter">精彩時刻 ‧ 即將連線</div>
+    <div class="empty-hint" id="emptyHint">Add photos into drinkcam_server/photos/ and click Reload in Console</div>
+  </div>
+
+  <div class="vignette"></div>
+  <canvas id="particleCanvas"></canvas>
+  <div class="gold-border"></div>
+  <div class="inner-border"></div>
+
+  <div class="header-box" id="headerBox">
+    <div class="names" id="coupleName">Alex &amp; Jordan</div>
+    <div class="sub" id="coupleSub">Wedding Celebration</div>
+  </div>
+
+  <div class="footer-box" id="footerBox">
+    <div class="footer-text" id="footerText">幸福回憶 ‧ 精彩播放中</div>
+  </div>
+
+<script>
+/* =========================================================================
+ * Wedding Photo Slideshow OBS Source
+ *
+ * Displays landscape photos full-stage and automatically pairs two portrait
+ * photos side-by-side (grouped by server.py). Connected via /events?role=slideshow
+ * and /photos; falls back to local timer + keyboard controls when offline.
+ * ========================================================================= */
+
+var SLIDE_URL_PREFIX = '/photos/';
+var slides = [];
+var currentIdx = 0;
+var activeSlot = 'A';
+var kbToggle = false;
+var playing = true;
+var intervalSec = 8;
+var sseOnline = false;
+var offlineTimer = null;
+var loadToken = 0;
+
+var el = {
+  slideA: document.getElementById('slideA'),
+  slideB: document.getElementById('slideB'),
+  headerBox: document.getElementById('headerBox'),
+  coupleName: document.getElementById('coupleName'),
+  coupleSub: document.getElementById('coupleSub'),
+  footerBox: document.getElementById('footerBox'),
+  footerText: document.getElementById('footerText'),
+  emptyEyebrow: document.getElementById('emptyEyebrow'),
+  emptyCouple: document.getElementById('emptyCouple'),
+  emptySub: document.getElementById('emptySub'),
+  emptyFooter: document.getElementById('emptyFooter')
+};
+
+function applyConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  if (typeof cfg.couple === 'string') {
+    el.coupleName.textContent = cfg.couple;
+    el.emptyCouple.textContent = cfg.couple;
+    document.title = (cfg.couple || 'Wedding Stream') + ' - Photo Slideshow';
+  }
+  if (typeof cfg.subtitle === 'string') {
+    el.coupleSub.textContent = cfg.subtitle;
+    el.emptySub.textContent = cfg.subtitle;
+  }
+  if (cfg.standby && typeof cfg.standby === 'object') {
+    if (typeof cfg.standby.eyebrow === 'string') {
+      el.emptyEyebrow.textContent = cfg.standby.eyebrow;
+    }
+    if (typeof cfg.standby.footer === 'string') {
+      el.emptyFooter.textContent = cfg.standby.footer;
+    }
+  }
+  if (cfg.slideshow && typeof cfg.slideshow === 'object') {
+    var ss = cfg.slideshow;
+    if (typeof ss.footer === 'string') el.footerText.textContent = ss.footer;
+    if (typeof ss.showHeader === 'boolean') {
+      el.headerBox.classList.toggle('hidden', !ss.showHeader);
+    }
+    if (typeof ss.showFooter === 'boolean') {
+      el.footerBox.classList.toggle('hidden', !ss.showFooter);
+    }
+    if (typeof ss.intervalSec === 'number' && ss.intervalSec >= 2) {
+      intervalSec = ss.intervalSec;
+      resetOfflineTimer();
+    }
+  }
+}
+
+function preloadUrls(urls, done) {
+  var remaining = urls.length;
+  var failed = false;
+  if (!remaining) { done(false); return; }
+  urls.forEach(function (u) {
+    var img = new Image();
+    img.onload = function () {
+      remaining -= 1;
+      if (remaining === 0 && !failed) done(true);
+    };
+    img.onerror = function () {
+      failed = true;
+      done(false);
+    };
+    img.src = u;
+  });
+}
+
+function populateSlot(node, urls) {
+  if (urls.length >= 2) {
+    node.classList.add('is-pair');
+    node.querySelector('.pair-bg-l').src = urls[0];
+    node.querySelector('.pair-bg-r').src = urls[1];
+    node.querySelector('.pair-cfg-l').src = urls[0];
+    node.querySelector('.pair-cfg-r').src = urls[1];
+  } else {
+    node.classList.remove('is-pair');
+    node.querySelector('.slide-bg').src = urls[0];
+    node.querySelector('.slide-fg').src = urls[0];
+  }
+}
+
+function renderSlide(idx, force) {
+  if (!slides.length) {
+    loadToken++;
+    document.body.classList.add('empty');
+    el.slideA.classList.remove('active');
+    el.slideB.classList.remove('active');
+    return;
+  }
+  document.body.classList.remove('empty');
+  var safeIdx = ((idx % slides.length) + slides.length) % slides.length;
+  var group = slides[safeIdx];
+  if (!Array.isArray(group) || !group.length) return;
+
+  if (!force && safeIdx === currentIdx &&
+      (el.slideA.classList.contains('active') || el.slideB.classList.contains('active'))) {
+    return;
+  }
+  currentIdx = safeIdx;
+
+  var urls = group.map(function (name) { return SLIDE_URL_PREFIX + encodeURIComponent(name); });
+  var token = ++loadToken;
+  preloadUrls(urls, function (ok) {
+    if (!ok || token !== loadToken) return;
+    var nextSlot = (activeSlot === 'A') ? 'B' : 'A';
+    var nextNode = (nextSlot === 'A') ? el.slideA : el.slideB;
+    var prevNode = (activeSlot === 'A') ? el.slideA : el.slideB;
+
+    populateSlot(nextNode, urls);
+    nextNode.classList.remove('kb-a', 'kb-b');
+    void nextNode.offsetWidth;
+    kbToggle = !kbToggle;
+    nextNode.classList.add(kbToggle ? 'kb-a' : 'kb-b');
+    nextNode.classList.add('active');
+    prevNode.classList.remove('active');
+    activeSlot = nextSlot;
+  });
+}
+
+function fetchPhotos(targetIdx) {
+  fetch('/photos', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (!data) return;
+      if (Array.isArray(data.slides)) {
+        slides = data.slides;
+      } else if (Array.isArray(data.photos)) {
+        slides = data.photos.map(function (p) { return [p]; });
+      } else {
+        return;
+      }
+      if (typeof data.playing === 'boolean') playing = data.playing;
+      if (typeof data.interval === 'number') intervalSec = data.interval;
+      var idx = (typeof targetIdx === 'number') ? targetIdx : (data.index || 0);
+      renderSlide(idx, true);
+    })
+    .catch(function () {});
+}
+
+/* ----------------------------------------------------- offline fallback -- */
+function resetOfflineTimer() {
+  if (offlineTimer) { clearInterval(offlineTimer); offlineTimer = null; }
+  if (!sseOnline && playing && slides.length > 1) {
+    offlineTimer = setInterval(function () {
+      renderSlide(currentIdx + 1, false);
+    }, Math.max(2000, intervalSec * 1000));
+  }
+}
+
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowRight') {
+    if (!sseOnline && slides.length) { renderSlide(currentIdx + 1, false); resetOfflineTimer(); }
+  } else if (e.key === 'ArrowLeft') {
+    if (!sseOnline && slides.length) { renderSlide(currentIdx - 1, false); resetOfflineTimer(); }
+  } else if (e.code === 'Space' || e.key === ' ') {
+    if (!sseOnline) {
+      e.preventDefault();
+      playing = !playing;
+      resetOfflineTimer();
+    }
+  } else if ((e.key || '').toLowerCase() === 'r') {
+    fetchPhotos();
+  }
+});
+
+/* --------------------------------------------------------------- SSE ---- */
+function connect() {
+  var es;
+  try { es = new EventSource('/events?role=slideshow'); }
+  catch (err) { resetOfflineTimer(); return; }
+
+  es.onopen = function () {
+    sseOnline = true;
+    resetOfflineTimer();
+  };
+  es.onerror = function () {
+    sseOnline = false;
+    resetOfflineTimer();
+  };
+  es.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+
+    if (m.type === 'hello') {
+      sseOnline = true;
+      resetOfflineTimer();
+      if (m.config) applyConfig(m.config);
+      if (typeof m.slidePlaying === 'boolean') playing = m.slidePlaying;
+      if (typeof m.slideInterval === 'number') intervalSec = m.slideInterval;
+      fetchPhotos(typeof m.slideIndex === 'number' ? m.slideIndex : 0);
+      return;
+    }
+    if (m.type === 'config') {
+      applyConfig(m.config);
+      if (m.config && m.config.slideshow) {
+        fetchPhotos();
+      }
+      return;
+    }
+    if (m.type === 'state') {
+      if (typeof m.slidePlaying === 'boolean') playing = m.slidePlaying;
+      if (typeof m.slideInterval === 'number') intervalSec = m.slideInterval;
+      if (
+        (typeof m.slideTotal === 'number' && m.slideTotal !== slides.length) ||
+        (typeof m.slideIndex === 'number' && Array.isArray(m.slidePhotos) &&
+         JSON.stringify(slides[m.slideIndex]) !== JSON.stringify(m.slidePhotos))
+      ) {
+        fetchPhotos(typeof m.slideIndex === 'number' ? m.slideIndex : 0);
+        return;
+      }
+      if (typeof m.slideIndex === 'number') {
+        renderSlide(m.slideIndex, false);
+      }
+      return;
+    }
+    if (m.type === 'cmd' && m.cmd === 'slide_reload') {
+      fetchPhotos();
+    }
+  };
+}
+
+/* ---------------------------------------------- gold dust particles ----- */
+(function initParticles() {
+  var canvas = document.getElementById('particleCanvas');
+  var ctx = canvas.getContext('2d');
+  canvas.width = 1920; canvas.height = 1080;
+  var particles = [];
+  for (var i = 0; i < 32; i++) {
+    particles.push({
+      x: Math.random() * 1920,
+      y: Math.random() * 1080,
+      size: Math.random() * 2.8 + 1,
+      sy: Math.random() * 0.55 + 0.2,
+      sx: (Math.random() - 0.5) * 0.35,
+      alpha: Math.random() * 0.55 + 0.2,
+      pulse: Math.random() * 0.015 + 0.008
+    });
+  }
+  function tick() {
+    ctx.clearRect(0, 0, 1920, 1080);
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.y -= p.sy;
+      p.x += p.sx;
+      p.alpha += p.pulse;
+      if (p.alpha > 0.78 || p.alpha < 0.18) p.pulse = -p.pulse;
+      if (p.y < -10) { p.y = 1090; p.x = Math.random() * 1920; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 235, 160, ' + p.alpha.toFixed(3) + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+{
+    "name": "Wedding Stream Scene",
+    "AuxAudioDevice1": {
+        "name": "Mic/Aux",
+        "uuid": "c2daf281-0f24-49f8-825b-5bc6a418f48b",
+        "id": "coreaudio_input_capture",
+        "versioned_id": "coreaudio_input_capture",
+        "settings": {
+            "device_id": "default"
+        },
+        "mixers": 255,
+        "volume": 1.0,
+        "enabled": true,
+        "muted": false
+    },
+    "sources": [
+        {
+            "name": "Overlay",
+            "uuid": "464ff300-b890-42ff-87dd-6bdb1f8949b7",
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+            "settings": {
+                "is_local_file": false,
+                "url": "http://127.0.0.1:8787/overlay.html",
+                "width": 1920,
+                "height": 1080,
+                "shutdown": false
+            },
+            "mixers": 255,
+            "volume": 1.0,
+            "enabled": true,
+            "muted": false
+        },
+        {
+            "name": "Slideshow Browser",
+            "uuid": "8fe5f5cc-5c03-43ff-9891-491c066b817e",
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+            "settings": {
+                "is_local_file": false,
+                "url": "http://127.0.0.1:8787/slideshow.html",
+                "width": 1920,
+                "height": 1080,
+                "shutdown": false
+            },
+            "mixers": 255,
+            "volume": 1.0,
+            "enabled": true,
+            "muted": false
+        },
+        {
+            "name": "Standby Browser",
+            "uuid": "614c2bb8-fc38-4ec0-9aae-bf7de522632b",
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+            "settings": {
+                "is_local_file": true,
+                "local_file": "/path/to/wedding-stream-overlay/standby.html",
+                "width": 1920,
+                "height": 1080,
+                "shutdown": false
+            },
+            "mixers": 255,
+            "volume": 1.0,
+            "enabled": true,
+            "muted": false
+        },
+        {
+            "name": "Cam 1 Feed",
+            "uuid": "40fd30d5-4a24-4cb4-b63a-e9a874eafafc",
+            "id": "ffmpeg_source",
+            "versioned_id": "ffmpeg_source",
+            "settings": {
+                "input_format": "mpegts",
+                "input": "srt://YOUR_SRT_SERVER_IP:8890?streamid=read:cam1&latency=100",
+                "is_local_file": false,
+                "clear_on_media_end": false,
+                "restart_on_activate": false,
+                "reconnect_delay_sec": 1,
+                "buffering_mb": 0
+            },
+            "mixers": 255,
+            "volume": 1.0,
+            "enabled": true,
+            "muted": false
+        },
+        {
+            "name": "Cam 2 Feed",
+            "uuid": "744b04b9-d3c8-4440-9e05-dfffd9a2059e",
+            "id": "ffmpeg_source",
+            "versioned_id": "ffmpeg_source",
+            "settings": {
+                "input": "srt://YOUR_SRT_SERVER_IP:8890?streamid=read:cam2&latency=100",
+                "input_format": "mpegts",
+                "is_local_file": false,
+                "clear_on_media_end": false,
+                "restart_on_activate": false,
+                "reconnect_delay_sec": 1,
+                "buffering_mb": 0
+            },
+            "mixers": 255,
+            "volume": 1.0,
+            "enabled": true,
+            "muted": false
+        },
+        {
+            "name": "Slideshow",
+            "uuid": "2edabc22-9041-4f1c-be30-19f7d866cdad",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Slideshow Browser",
+                        "source_uuid": "8fe5f5cc-5c03-43ff-9891-491c066b817e",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 2,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    }
+                ]
+            },
+            "enabled": true
+        },
+        {
+            "name": "Wedding Standby",
+            "uuid": "70bb45fa-9fb4-442a-a39f-eab9ec66979b",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 2,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Standby Browser",
+                        "source_uuid": "614c2bb8-fc38-4ec0-9aae-bf7de522632b",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 2,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    }
+                ]
+            },
+            "enabled": true
+        },
+        {
+            "name": "Cam 1",
+            "uuid": "7f73769b-372b-4146-9195-3c59dda7fbe4",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 4,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Cam 1 Feed",
+                        "source_uuid": "40fd30d5-4a24-4cb4-b63a-e9a874eafafc",
+                        "visible": true,
+                        "locked": true,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 3,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    },
+                    {
+                        "name": "Overlay",
+                        "source_uuid": "464ff300-b890-42ff-87dd-6bdb1f8949b7",
+                        "visible": true,
+                        "locked": true,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 2,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    }
+                ]
+            },
+            "enabled": true
+        },
+        {
+            "name": "Cam 2",
+            "uuid": "ef320289-396b-436c-a56e-83f9b8ca8841",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 4,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Cam 2 Feed",
+                        "source_uuid": "744b04b9-d3c8-4440-9e05-dfffd9a2059e",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 3,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    },
+                    {
+                        "name": "Overlay",
+                        "source_uuid": "464ff300-b890-42ff-87dd-6bdb1f8949b7",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "scale_ref": { "x": 1920.0, "y": 1080.0 },
+                        "align": 5,
+                        "id": 2,
+                        "pos": { "x": 0.0, "y": 0.0 },
+                        "scale": { "x": 1.0, "y": 1.0 }
+                    }
+                ]
+            },
+            "enabled": true
+        }
+    ],
+    "groups": [],
+    "scene_order": [
+        { "name": "Slideshow" },
+        { "name": "Wedding Standby" },
+        { "name": "Cam 1" },
+        { "name": "Cam 2" }
+    ],
+    "current_scene": "Wedding Standby",
+    "current_program_scene": "Wedding Standby",
+    "current_transition": "Fade",
+    "transition_duration": 300,
+    "version": 2
+}

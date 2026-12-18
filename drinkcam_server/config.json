@@ -1,0 +1,54 @@
+{
+  "couple": "Alex & Jordan",
+  "subtitle": "Wedding Celebration",
+  "standby": {
+    "eyebrow": "Welcome to the Wedding of",
+    "footer": "精彩時刻 ‧ 即將連線"
+  },
+  "slideshow": {
+    "intervalSec": 8,
+    "showHeader": true,
+    "showFooter": true,
+    "footer": "幸福回憶 ‧ 精彩播放中",
+    "shuffle": false,
+    "pairPortraits": true
+  },
+  "scenes": {
+    "drink": {
+      "title": "DRINK CAM!",
+      "iconL": "⚡",
+      "iconR": "⚡",
+      "slogan": "🍺 乾 杯 吹 喇 叭 ‧ 飲 勝 🍺",
+      "stripL": "一滴不留",
+      "stripLI": "🍻",
+      "stripR": "吹雞全清",
+      "stripRI": "🚀",
+      "stamp": "見 底 🍻",
+      "clinkLabel": "CHEERS!"
+    },
+    "kiss": {
+      "title": "KISS CAM!",
+      "iconL": "💋",
+      "iconR": "💖",
+      "slogan": "✨ 甜 蜜 親 吻 ‧ 浪 漫 定 格 ✨",
+      "stripL": "甜蜜一刻",
+      "stripLI": "💕",
+      "stripR": "幸福見證",
+      "stripRI": "💐",
+      "stamp": "KISS! 💋",
+      "clinkLabel": "MWAH!"
+    },
+    "toast": {
+      "title": "TOAST CAM!",
+      "iconL": "🔥",
+      "iconR": "🔥",
+      "slogan": "⚡ BOTTOMS UP ‧ 飲 勝！乾 杯！⚡",
+      "stripL": "全場齊飲",
+      "stripLI": "🥂",
+      "stripR": "一杯不留",
+      "stripRI": "🍻",
+      "stamp": "乾 杯 🎉",
+      "clinkLabel": "CHEERS!"
+    }
+  }
+}
